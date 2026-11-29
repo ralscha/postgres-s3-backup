@@ -23,6 +23,12 @@ func loadConfig() (config, error) {
 		return cfg, fmt.Errorf("invalid MODE %q (allowed: backup, restore, list)", rawMode)
 	}
 	cfg.mode = rawMode
+	if rawMode == "list" {
+		cfg.listFormat = strings.ToLower(strings.TrimSpace(os.Getenv("LIST_FORMAT")))
+		if cfg.listFormat != "" && cfg.listFormat != "timestamps" && cfg.listFormat != "table" {
+			return cfg, fmt.Errorf("LIST_FORMAT must be timestamps or table")
+		}
+	}
 
 	cfg.s3Bucket = strings.TrimSpace(os.Getenv("S3_BUCKET"))
 	if cfg.s3Bucket == "" {

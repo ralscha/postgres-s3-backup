@@ -23,6 +23,7 @@ const (
 )
 
 type config struct {
+	listFormat             string
 	postgresDatabase       string
 	postgresHost           string
 	postgresPort           string
@@ -52,10 +53,14 @@ type config struct {
 }
 
 type backupObject struct {
-	key string
+	size     *int64
+	modified *time.Time
+	key      string
 }
 
 type backupInfo struct {
+	size      *int64
+	modified  *time.Time
 	key       string
 	timestamp string
 	createdAt time.Time

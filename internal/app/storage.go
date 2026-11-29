@@ -152,7 +152,7 @@ func (s *storageClient) listObjects(ctx context.Context, bucket, prefix string) 
 			if obj.Key == nil {
 				continue
 			}
-			items = append(items, backupObject{key: *obj.Key})
+			items = append(items, backupObject{key: *obj.Key, size: obj.Size, modified: obj.LastModified})
 		}
 	}
 

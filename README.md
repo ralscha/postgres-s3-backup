@@ -152,6 +152,8 @@ docker run --rm --env-file .env -e MODE=restore -e RESTORE_TIMESTAMP=2026-01-14T
 
 ```sh
 docker run --rm --env-file .env -e MODE=list ghcr.io/ralscha/postgres-s3-backup:latest
+# Include object size in bytes and age since S3 last modified it
+docker run --rm --env-file .env -e MODE=list -e LIST_FORMAT=table ghcr.io/ralscha/postgres-s3-backup:latest
 ```
 
 Outputs one timestamp per line (oldest first), suitable for use with `RESTORE_TIMESTAMP`.

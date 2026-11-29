@@ -9,7 +9,9 @@ import (
 	"os"
 	"os/exec"
 	"sort"
+	"strconv"
 	"strings"
+	"text/tabwriter"
 	"time"
 
 	"filippo.io/age"
@@ -18,6 +20,7 @@ import (
 // doBackup streams pg_dump output, optionally through age encryption, directly
 // to S3; no temporary files are created.
 func doBackup(ctx context.Context, cfg config, storage objectStorage) error {
+	started := time.Now()
 	slog.Info("creating database backup", "database", cfg.postgresDatabase)
 
 	timestamp := time.Now().UTC().Format(backupFilenameTimestampLayout)
@@ -34,7 +37,7 @@ func doBackup(ctx context.Context, cfg config, storage objectStorage) error {
 		}
 	}
 
-	slog.Info("backup complete")
+	slog.Info("backup complete", "elapsed", time.Since(started))
 	return nil
 }
 
@@ -337,6 +340,22 @@ func doList(ctx context.Context, cfg config, storage objectStorage) error {
 		return backups[i].createdAt.Before(backups[j].createdAt)
 	})
 
+	if cfg.listFormat == "table" {
+		w := tabwriter.NewWriter(os.Stdout, 0, 2, 2, ' ', 0)
+		fmt.Fprintln(w, "BACKUP\tBYTES\tAGE")
+		now := time.Now()
+		for _, b := range backups {
+			size, age := "unknown", "unknown"
+			if b.size != nil {
+				size = strconv.FormatInt(*b.size, 10)
+			}
+			if b.modified != nil {
+				age = max(time.Duration(0), now.Sub(*b.modified)).Truncate(time.Second).String()
+			}
+			fmt.Fprintf(w, "%s\t%s\t%s\n", b.key, size, age)
+		}
+		return w.Flush()
+	}
 	for _, backup := range backups {
 		fmt.Println(backup.timestamp)
 	}
@@ -425,6 +444,7 @@ func validBackups(cfg config, objects []backupObject) []backupInfo {
 	backups := make([]backupInfo, 0, len(objects))
 	for _, obj := range objects {
 		if backup, ok := parseBackupObject(cfg, obj.key); ok {
+			backup.size, backup.modified = obj.size, obj.modified
 			backups = append(backups, backup)
 		}
 	}
